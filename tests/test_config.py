@@ -7,7 +7,6 @@ import pytest
 
 from anc.config import ConfigError, validate_config
 
-
 ROOT = Path(__file__).parents[1]
 
 

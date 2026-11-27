@@ -7,3 +7,6 @@ sources/
 *.pt
 
 .cache/
+
+# Small selected pilot models are part of the instructor demo.
+!reports/pilot/**/best.pt

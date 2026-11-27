@@ -1,0 +1,42 @@
+Submission verification, 2026-11-27
+Source baseline: origin/main bd92ad5
+Environment: existing project Python 3.12 virtual environment on Linux x86_64 CPU.
+Verification used a clean source export with bundled original pilot artifacts.
+Dependency availability: pip install --dry-run --ignore-installed with the CPU extra index resolved every locked package.
+A completely new environment installation was not performed during this check.
+Formatting: Black 24.10.0, all anc/*.py, tests/*.py and study.py.
+Executable AST comparison: equivalent to origin/main after stripping docstrings.
+Checkpoint verification: all three bundled best.pt SHA-256 values match original test_results.json.
+
+Automated suite
+........................................................................ [ 78%]
+....................                                                     [100%]
+92 passed in 46.93s
+
+Saved pilot demonstration
+ILLUSTRATIVE EXAMPLES ONLY; not aggregate evidence. Predictions thresholded at zero.
+Plaintext 0001011000010111
+Bob 0001011000010111
+attack_baseline_201 0000111000001111
+attack_wider_201 0000111000011111
+Plaintext 1100010100111110
+Bob 1100010100111110
+attack_baseline_201 1110011101111110
+attack_wider_201 1110010101101110
+Plaintext 1011011100000010
+Bob 1011011100000010
+attack_baseline_201 1011111100000000
+attack_wider_201 1011110100000000
+
+Analysis
+Wrote 1 valid baseline/wider pair to analysis/submission_check
+
+Security diagnostics
+Security diagnostics complete: analysis/submission_security
+
+Security report status: complete; limitations: [] (1024 diagnostic samples).
+Smoke workflow: complete through defender, fresh attackers and final evaluation.
+Smoke view: completed plot generation, saved-model examples and metric display.
+Visual inspection: final_test_comparison.png labels and bars readable.
+GitHub repository visibility: PUBLIC at verification time.
+Individual member contributions, AI declarations, and independent reference reading require team confirmation.

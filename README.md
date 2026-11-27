@@ -1,5 +1,48 @@
 # Attacker capacity in adversarial neural cryptography
 
+## Public submission and quick start
+
+Submit [the public GitHub repository](https://github.com/gavinmcash-droid/Adversarial-Upgrade). This is a local Python command-line application. Linux x86_64 with Python 3.12 is the tested environment. Installation needs internet access and disk space for CPU PyTorch. After setup, the bundled demo runs offline. No GPU, API key, external dataset, server deployment, or paid service is required.
+
+```bash
+git clone https://github.com/gavinmcash-droid/Adversarial-Upgrade.git
+cd Adversarial-Upgrade
+python3 study.py setup
+.venv/bin/python -m pytest -q
+```
+
+### Demonstrate the published pilot without training
+
+The repository includes synthetic-data generation code, fixed seeds, original pilot metrics and validation histories, and the three selected `best.pt` checkpoints. These are the saved models behind the published pilot results. Load only trusted checkpoints. Use the lower-level commands because the original pilot predates the workflow wrapper.
+
+```bash
+.venv/bin/python -m anc.run demo --config configs/pilot.json --root reports/pilot
+MPLCONFIGDIR=.cache/matplotlib .venv/bin/python -m anc.analysis --root reports/pilot --output analysis/class_demo_01
+MPLCONFIGDIR=.cache/matplotlib .venv/bin/python -m anc.security --defender reports/pilot/defender_101 --output analysis/class_security_01 --samples 1024
+```
+
+Open `analysis/class_demo_01/final_test_comparison.png`, `paired_differences.png`, and `validation_curves.png`. The security directory contains reconstruction and sensitivity figures plus `security_report.json`. Use new output names on subsequent runs. The checked-in `analysis/pilot/` figures remain available immediately. Its historical security report records that checkpoints were unavailable at the time it was generated. Generate a new report with the now-bundled checkpoints using the command above.
+
+To reproduce training, use `python3 study.py run --profile pilot --root runs/class_pilot_01`, then `python3 study.py view --root runs/class_pilot_01`. Original pilot training phases took approximately 37 seconds on the recorded machine, with additional startup and verification time. Exact timing and bitwise outputs can vary by environment. Synthetic plaintext/key batches are regenerated from named seeds. No downloaded training data are needed. Saved final test results should be inspected, and evaluation of a completed run refuses to overwrite them.
+
+### Final functionality and limitations
+
+Working functionality includes CPU training, fresh baseline/wider attackers, validation checkpoint selection, one-time test evaluation, saved-model examples, validation plots, paired comparison reports, configuration checks, and checkpoint-backed empirical security diagnostics. Stage failures and incomplete budgets are saved for inspection.
+
+The completed scientific result is a single-seed pilot. The full three-defender study has not been executed. There is no automatic resume, live dashboard, public-key implementation, production encryption interface, or proof of confidentiality. The pilot attackers recover substantial information. Full-batch benchmarking in this checkout projected about 52 hours of sequential training, based on a short probe rather than a completed multi-day run. Budget and thermal effects remain uncertain.
+
+For the live class demo, use [DEMO_NOTES.md](DEMO_NOTES.md). Each member must confirm their contribution and AI-use entry in [AI_AUDIT.md](AI_AUDIT.md).
+
+## Verified research lineage
+
+The central paper for this project is Abadi and Andersen (2016). The following earlier and later papers establish its research lineage. These papers discuss the published research, and do not cite this student repository.
+
+- Ian J. Goodfellow, Jean Pouget-Abadie, Mehdi Mirza, Bing Xu, David Warde-Farley, Sherjil Ozair, Aaron Courville, and Yoshua Bengio (2014), *Generative Adversarial Nets*, NeurIPS 27, pp. 2672–2680. Foundational adversarial training. The 2016 paper explicitly cites it as Goodfellow et al. (2014a) in its introduction and references. [Official proceedings](https://proceedings.neurips.cc/paper/2014/hash/f033ed80deb0234979a61f95710dbe25-Abstract.html)
+- Martín Abadi and David G. Andersen (2016), *Learning to Protect Communications with Adversarial Neural Cryptography*, arXiv 1610.06918. This project's Alice/Bob/Eve setup is based on this paper, with departures documented in the experiment plan. [Paper and metadata](https://arxiv.org/abs/1610.06918) · [Full text and references](https://arxiv.org/html/1610.06918v1)
+- Ishak Meraouche, Sabyasachi Dutta, Haowen Tan, and Kouichi Sakurai (2023), *Learning asymmetric encryption using adversarial neural networks*, Engineering Applications of Artificial Intelligence 123, article 106220, DOI 10.1016/j.engappai.2023.106220. A later extension using asymmetric information and stronger empirical attackers. Its introduction explicitly attributes adversarial neural encryption to Abadi and Andersen (2016), which also appears in its references. This project implements the symmetric experiment. [Publisher article](https://www.sciencedirect.com/science/article/pii/S0952197623004049)
+
+Existence and citation direction were checked against the official proceedings, arXiv full text, and the publisher's indexed introduction and references on 2026-11-27. The 2023 work is a later research example, without a claim that it is the latest publication. Verification details and access limitations are in [AI_AUDIT.md](AI_AUDIT.md).
+
 ## Three-command workflow
 
 From the repository root, the streamlined interface is:
@@ -25,7 +68,7 @@ A small, controlled Python/PyTorch student project: train Alice and Bob with a t
 
 Tested on Linux x86_64, Intel Core 7 150U (12 logical CPUs), 15 GiB RAM, Python 3.12.3. No `nvidia-smi`, NVIDIA device, or available CUDA backend detected. CPU only, one PyTorch thread, deterministic algorithms requested. No global packages or GPU drivers installed. PyTorch 2.14.1+cpu, NumPy 2.5.4, Matplotlib 3.11.2, pytest 9.1.1; all exact installed versions in `requirements.lock.txt`.
 
-The project `.venv` already exists. For a new checkout on the same system, copy/paste from this folder:
+An existing developer checkout may have `.venv`. A fresh clone needs installation. The recommended setup command is above. If automatic setup fails because system ensurepip is absent, use this local bootstrap from the repository root:
 
 ```bash
 cd /path/to/Adversarial-Upgrade
@@ -105,9 +148,9 @@ Both commands require a new output directory outside the input experiment tree. 
 - `AI_AUDIT.md`: AI contributions, failures, verification evidence and human checks still needed.
 - `requirements.lock.txt`: tested package versions.
 
-Each run saves metadata (config, seeds, runtime framework/platform, reference revision, code hashes, package versions), an executable-source snapshot, validation history, status and checkpoints. Attacker provenance includes the frozen defender checkpoint hash and data seed. `best.pt` is selected only by validation; `last.pt` preserves the final state. `history.jsonl` is raw validation evidence; `test_results.json` is a separate one-time final test result. Status records actual updates and runtime, including time limits/failures. Checkpoints use trusted local files only. The folder has no usable local Git commit; source hashes/snapshots provide revision identity instead.
+Each run saves metadata (config, seeds, runtime framework/platform, reference revision, code hashes, package versions), an executable-source snapshot, validation history, status and checkpoints. Attacker provenance includes the frozen defender checkpoint hash and data seed. `best.pt` is selected only by validation; `last.pt` preserves the final state. `history.jsonl` is raw validation evidence; `test_results.json` is a separate one-time final test result. Status records actual updates and runtime, including time limits/failures. Checkpoints use trusted local files only. The original pilot predates the project Git history. Its retained source hashes and snapshots provide the original revision identity. Current source revisions are tracked in Git.
 
-Generated checkpoints, plots and downloaded sources live under ignored `runs/` and `sources/`. Small result evidence is copied to `reports/` for review. Archive generated runs separately if sharing/reproducing the exact trained models. Failure directories are preserved; there is no automatic resume command.
+New checkpoints, plots and downloaded sources live under ignored `runs/` and `sources/`. The three selected pilot checkpoints are bundled under `reports/pilot/` for the instructor demo. Small result evidence is copied to `reports/` for review. Archive complete new runs separately when sharing their exact trained models. Failure directories are preserved; there is no automatic resume command.
 
 ## Reading metrics
 

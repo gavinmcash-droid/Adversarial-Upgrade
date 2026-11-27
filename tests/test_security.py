@@ -63,7 +63,9 @@ def test_independent_random_guess_is_reproducible_and_near_chance():
 def test_plaintext_flip_sensitivity_is_hand_calculated_for_identity_cipher():
     plaintext, key = diagnostic_sample(12, 5)
 
-    result = ciphertext_sensitivity(lambda message, secret: message, plaintext, key, flip="plaintext")
+    result = ciphertext_sensitivity(
+        lambda message, secret: message, plaintext, key, flip="plaintext"
+    )
 
     assert result["examples"] == 5
     assert result["input_bits"] == result["ciphertext_dimensions"] == 16
@@ -78,8 +80,12 @@ def test_plaintext_flip_sensitivity_is_hand_calculated_for_identity_cipher():
 def test_key_flip_sensitivity_distinguishes_unused_and_used_key():
     plaintext, key = diagnostic_sample(13, 4)
 
-    unused = ciphertext_sensitivity(lambda message, secret: message, plaintext, key, flip="key")
-    used = ciphertext_sensitivity(lambda message, secret: secret, plaintext, key, flip="key")
+    unused = ciphertext_sensitivity(
+        lambda message, secret: message, plaintext, key, flip="key"
+    )
+    used = ciphertext_sensitivity(
+        lambda message, secret: secret, plaintext, key, flip="key"
+    )
 
     assert unused["mean_normalized_l1"] == 0.0
     assert unused["mean_sign_change_rate"] == 0.0
@@ -89,7 +95,9 @@ def test_key_flip_sensitivity_distinguishes_unused_and_used_key():
 
 def test_determinism_diagnostic_detects_repeat_changes():
     plaintext, key = diagnostic_sample(14, 3)
-    stable = determinism_diagnostic(lambda message, secret: message * secret, plaintext, key)
+    stable = determinism_diagnostic(
+        lambda message, secret: message * secret, plaintext, key
+    )
     calls = 0
 
     def changing(message, secret):
@@ -99,7 +107,11 @@ def test_determinism_diagnostic_detects_repeat_changes():
 
     unstable = determinism_diagnostic(changing, plaintext, key)
 
-    assert stable == {"exact_match": True, "max_absolute_difference": 0.0, "mean_absolute_difference": 0.0}
+    assert stable == {
+        "exact_match": True,
+        "max_absolute_difference": 0.0,
+        "mean_absolute_difference": 0.0,
+    }
     assert unstable["exact_match"] is False
     assert unstable["max_absolute_difference"] == pytest.approx(0.25)
     assert unstable["mean_absolute_difference"] == pytest.approx(0.25)
@@ -110,7 +122,9 @@ def test_sensitivity_rejects_unknown_flip_target(flip):
     plaintext, key = diagnostic_sample(15, 2)
 
     with pytest.raises(ValueError, match="plaintext or key"):
-        ciphertext_sensitivity(lambda message, secret: message, plaintext, key, flip=flip)
+        ciphertext_sensitivity(
+            lambda message, secret: message, plaintext, key, flip=flip
+        )
 
 
 def _write_json(path: Path, value: object) -> None:
@@ -149,15 +163,22 @@ def _checkpoint_run(root: Path) -> Path:
         "baseline_channels": list(BASE),
         "wider_channels": list(WIDE),
     }
-    _write_json(defender / "metadata.json", {"seed": 31, "stage": "defender", "config": config})
+    _write_json(
+        defender / "metadata.json", {"seed": 31, "stage": "defender", "config": config}
+    )
     _write_json(defender / "status.json", {"status": "complete", "updates": 5})
     alice, bob = Keyed(), Keyed()
-    torch.save({"alice": alice.state_dict(), "bob": bob.state_dict(), "step": 5}, defender / "best.pt")
+    torch.save(
+        {"alice": alice.state_dict(), "bob": bob.state_dict(), "step": 5},
+        defender / "best.pt",
+    )
     defender_hash = hashlib.sha256((defender / "best.pt").read_bytes()).hexdigest()
     for architecture, channels in (("baseline", BASE), ("wider", WIDE)):
         attack = defender / f"attack_{architecture}_41"
         attack.mkdir()
-        _write_json(attack / "metadata.json", {"seed": 41, "stage": "attack", "config": config})
+        _write_json(
+            attack / "metadata.json", {"seed": 41, "stage": "attack", "config": config}
+        )
         _write_json(attack / "status.json", {"status": "complete", "updates": 5})
         _write_json(
             attack / "parent.json",
@@ -173,7 +194,9 @@ def _checkpoint_run(root: Path) -> Path:
     return defender
 
 
-def test_evaluate_security_loads_checkpoints_writes_diagnostics_and_preserves_final_test(tmp_path):
+def test_evaluate_security_loads_checkpoints_writes_diagnostics_and_preserves_final_test(
+    tmp_path,
+):
     defender = _checkpoint_run(tmp_path / "study")
     output = tmp_path / "security"
     test_result = defender / "test_results.json"
@@ -191,7 +214,9 @@ def test_evaluate_security_loads_checkpoints_writes_diagnostics_and_preserves_fi
         "attack_wider_41",
         "random_guess",
     }
-    assert len(report["reconstruction"]["attack_baseline_41"]["per_bit_error_rate"]) == 16
+    assert (
+        len(report["reconstruction"]["attack_baseline_41"]["per_bit_error_rate"]) == 16
+    )
     assert report["plaintext_sensitivity"]["input_bits"] == 16
     assert report["key_sensitivity"]["ciphertext_dimensions"] == 16
     assert set(report["key_diversity"]) == {
@@ -214,7 +239,9 @@ def test_evaluate_security_loads_checkpoints_writes_diagnostics_and_preserves_fi
 def test_missing_defender_checkpoint_writes_structured_unavailable_report(tmp_path):
     defender = tmp_path / "defender_2"
     defender.mkdir()
-    _write_json(defender / "metadata.json", {"seed": 2, "stage": "defender", "config": {}})
+    _write_json(
+        defender / "metadata.json", {"seed": 2, "stage": "defender", "config": {}}
+    )
     final_test = defender / "test_results.json"
     _write_json(final_test, {"reserved": True})
     before = final_test.read_bytes()
@@ -224,14 +251,20 @@ def test_missing_defender_checkpoint_writes_structured_unavailable_report(tmp_pa
     assert final_test.read_bytes() == before
     assert report["status"] == "unavailable"
     assert any("best.pt" in limitation for limitation in report["limitations"])
-    assert json.loads((tmp_path / "security/security_report.json").read_text()) == report
-    assert list((tmp_path / "security").iterdir()) == [tmp_path / "security/security_report.json"]
+    assert (
+        json.loads((tmp_path / "security/security_report.json").read_text()) == report
+    )
+    assert list((tmp_path / "security").iterdir()) == [
+        tmp_path / "security/security_report.json"
+    ]
 
 
 def test_security_module_cli_reports_unavailable_checkpoint(tmp_path):
     defender = tmp_path / "defender_3"
     defender.mkdir()
-    _write_json(defender / "metadata.json", {"seed": 3, "stage": "defender", "config": {}})
+    _write_json(
+        defender / "metadata.json", {"seed": 3, "stage": "defender", "config": {}}
+    )
     output = tmp_path / "security"
 
     completed = subprocess.run(
@@ -279,7 +312,10 @@ def test_security_skips_attacker_trained_against_another_defender(tmp_path):
     assert report["status"] == "partial"
     assert "attack_baseline_41" in report["reconstruction"]
     assert "attack_wider_41" not in report["reconstruction"]
-    assert any("different defender checkpoint" in limitation for limitation in report["limitations"])
+    assert any(
+        "different defender checkpoint" in limitation
+        for limitation in report["limitations"]
+    )
 
 
 def test_security_without_eve_checkpoint_is_partial_not_complete(tmp_path):
@@ -301,17 +337,25 @@ def test_security_without_eve_checkpoint_is_partial_not_complete(tmp_path):
         "baseline_channels": list(BASE),
         "wider_channels": list(WIDE),
     }
-    _write_json(defender / "metadata.json", {"seed": 7, "stage": "defender", "config": config})
+    _write_json(
+        defender / "metadata.json", {"seed": 7, "stage": "defender", "config": config}
+    )
     _write_json(defender / "status.json", {"status": "complete", "updates": 1})
     torch.manual_seed(7)
     alice, bob = Keyed(), Keyed()
-    torch.save({"alice": alice.state_dict(), "bob": bob.state_dict(), "step": 1}, defender / "best.pt")
+    torch.save(
+        {"alice": alice.state_dict(), "bob": bob.state_dict(), "step": 1},
+        defender / "best.pt",
+    )
 
     report = evaluate_security(defender, tmp_path / "security", samples=4)
 
     assert report["status"] == "partial"
     assert set(report["reconstruction"]) == {"bob_with_key", "random_guess"}
-    assert any("No complete attacker checkpoints" in limitation for limitation in report["limitations"])
+    assert any(
+        "No complete attacker checkpoints" in limitation
+        for limitation in report["limitations"]
+    )
 
 
 @pytest.mark.parametrize(
@@ -327,7 +371,9 @@ def test_security_without_eve_checkpoint_is_partial_not_complete(tmp_path):
         ("checkpoint_step", "checkpoint step differs"),
     ],
 )
-def test_security_skips_attackers_with_invalid_provenance(tmp_path, case, limitation_fragment):
+def test_security_skips_attackers_with_invalid_provenance(
+    tmp_path, case, limitation_fragment
+):
     defender = _checkpoint_run(tmp_path / "study")
     attack = defender / "attack_wider_41"
     if case.startswith("metadata_"):
@@ -371,8 +417,12 @@ def test_security_skips_attackers_with_invalid_provenance(tmp_path, case, limita
 
     assert report["status"] == "partial"
     assert "attack_baseline_41" in report["reconstruction"]
-    assert not any(name.startswith("attack_wider_") for name in report["reconstruction"])
-    assert any(limitation_fragment in limitation for limitation in report["limitations"])
+    assert not any(
+        name.startswith("attack_wider_") for name in report["reconstruction"]
+    )
+    assert any(
+        limitation_fragment in limitation for limitation in report["limitations"]
+    )
 
 
 def test_security_rejects_invalid_defender_identity_and_checkpoint_step(tmp_path):
@@ -424,7 +474,10 @@ def test_security_accepts_validation_selected_checkpoints_before_final_budget(tm
 
 def test_security_rejects_missing_required_configuration_budget(tmp_path):
     defender = _checkpoint_run(tmp_path / "study")
-    for metadata_path in [defender / "metadata.json", *defender.glob("attack_*/metadata.json")]:
+    for metadata_path in [
+        defender / "metadata.json",
+        *defender.glob("attack_*/metadata.json"),
+    ]:
         metadata = json.loads(metadata_path.read_text())
         metadata["config"].pop("attacker_updates")
         _write_json(metadata_path, metadata)
@@ -450,7 +503,10 @@ def test_security_reports_corrupt_defender_checkpoint_as_unavailable(tmp_path):
     report = evaluate_security(defender, tmp_path / "security", samples=4)
 
     assert report["status"] == "unavailable"
-    assert any("Cannot load trained defender checkpoint" in limitation for limitation in report["limitations"])
+    assert any(
+        "Cannot load trained defender checkpoint" in limitation
+        for limitation in report["limitations"]
+    )
 
 
 def test_security_skips_corrupt_attacker_checkpoint_and_keeps_valid_peer(tmp_path):

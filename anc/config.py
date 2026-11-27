@@ -8,7 +8,6 @@ import math
 from numbers import Real
 from typing import Any
 
-
 REQUIRED_KEYS = (
     "defender_seeds",
     "attacker_seeds",
@@ -42,20 +41,28 @@ class ConfigError(ValueError):
 
 
 def _validate_seeds(config: dict[str, Any], key: str) -> None:
+    """Reject missing, repeated, negative, or noninteger experiment seeds."""
     values = config[key]
     if not isinstance(values, list) or not values:
         raise ConfigError(f"{key} must be a non-empty list")
-    if any(isinstance(value, bool) or not isinstance(value, int) or value < 0 for value in values):
+    if any(
+        isinstance(value, bool) or not isinstance(value, int) or value < 0
+        for value in values
+    ):
         raise ConfigError(f"{key} must contain non-negative integers")
     if len(values) != len(set(values)):
         raise ConfigError(f"{key} values must be unique")
 
 
 def _validate_channels(config: dict[str, Any], key: str) -> None:
+    """Require four positive channel widths ending in one output channel."""
     values = config[key]
     if not isinstance(values, list) or len(values) != 4:
         raise ConfigError(f"{key} must contain exactly four channel widths")
-    if any(isinstance(value, bool) or not isinstance(value, int) or value <= 0 for value in values):
+    if any(
+        isinstance(value, bool) or not isinstance(value, int) or value <= 0
+        for value in values
+    ):
         raise ConfigError(f"{key} must contain positive integers")
     if values[-1] != 1:
         raise ConfigError(f"{key} must end in one output channel")

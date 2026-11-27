@@ -24,13 +24,13 @@ from .core import Eve, Keyed, freeze, generator, metrics, sample, stream_seed
 from .config import ConfigError, validate_config
 from .paths import require_external_output
 
-
 Encryptor = Callable[[torch.Tensor, torch.Tensor], torch.Tensor]
 ATTACK_PATTERN = re.compile(r"attack_(baseline|wider)_(\d+)$")
 DEFENDER_PATTERN = re.compile(r"defender_(\d+)$")
 
 
 def _positive_size(size: int) -> None:
+    """Require a positive integer diagnostic sample count."""
     if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
         raise ValueError("Diagnostic sample size must be a positive integer")
 
@@ -51,15 +51,24 @@ def random_guess(seed: int, size: int) -> torch.Tensor:
 
 
 def _matching_messages(prediction: torch.Tensor, plaintext: torch.Tensor) -> None:
-    if prediction.ndim != 2 or plaintext.ndim != 2 or prediction.shape != plaintext.shape:
-        raise ValueError("Prediction and plaintext must have the same two-dimensional shape")
+    """Check compatible finite prediction and plaintext tensors."""
+    if (
+        prediction.ndim != 2
+        or plaintext.ndim != 2
+        or prediction.shape != plaintext.shape
+    ):
+        raise ValueError(
+            "Prediction and plaintext must have the same two-dimensional shape"
+        )
     if prediction.shape[0] == 0 or prediction.shape[1] == 0:
         raise ValueError("Prediction and plaintext must be non-empty")
     if not torch.isfinite(prediction).all() or not torch.isfinite(plaintext).all():
         raise ValueError("Prediction and plaintext must contain only finite values")
 
 
-def reconstruction_diagnostics(prediction: torch.Tensor, plaintext: torch.Tensor) -> dict[str, Any]:
+def reconstruction_diagnostics(
+    prediction: torch.Tensor, plaintext: torch.Tensor
+) -> dict[str, Any]:
     """Report aggregate and per-bit plaintext reconstruction behavior."""
 
     _matching_messages(prediction, plaintext)
@@ -71,16 +80,27 @@ def reconstruction_diagnostics(prediction: torch.Tensor, plaintext: torch.Tensor
             "examples": int(plaintext.shape[0]),
             "bits_per_message": int(plaintext.shape[1]),
             "per_bit_error_rate": [float(value) for value in per_bit_error.tolist()],
-            "bitwise_accuracy": [float(value) for value in (1 - per_bit_error).tolist()],
+            "bitwise_accuracy": [
+                float(value) for value in (1 - per_bit_error).tolist()
+            ],
         }
     )
     return result
 
 
-def _ciphertext(encrypt: Encryptor, plaintext: torch.Tensor, key: torch.Tensor) -> torch.Tensor:
+def _ciphertext(
+    encrypt: Encryptor, plaintext: torch.Tensor, key: torch.Tensor
+) -> torch.Tensor:
+    """Encrypt a batch and validate the returned ciphertext tensor."""
     value = encrypt(plaintext, key)
-    if not isinstance(value, torch.Tensor) or value.ndim != 2 or value.shape[0] != plaintext.shape[0]:
-        raise ValueError("Encryptor must return a two-dimensional tensor with the same batch size")
+    if (
+        not isinstance(value, torch.Tensor)
+        or value.ndim != 2
+        or value.shape[0] != plaintext.shape[0]
+    ):
+        raise ValueError(
+            "Encryptor must return a two-dimensional tensor with the same batch size"
+        )
     if value.shape[1] == 0 or not torch.isfinite(value).all():
         raise ValueError("Ciphertext must be non-empty and finite")
     return value
@@ -121,10 +141,18 @@ def ciphertext_sensitivity(
         "ciphertext_dimensions": int(baseline.shape[1]),
         "mean_normalized_l1": float(displacement.mean().item()),
         "mean_sign_change_rate": float(sign_change.mean().item()),
-        "per_input_bit_normalized_l1": [float(value) for value in displacement.mean(dim=1).tolist()],
-        "per_input_bit_sign_change_rate": [float(value) for value in sign_change.mean(dim=1).tolist()],
-        "normalized_l1_matrix": [[float(value) for value in row] for row in displacement.tolist()],
-        "sign_change_matrix": [[float(value) for value in row] for row in sign_change.tolist()],
+        "per_input_bit_normalized_l1": [
+            float(value) for value in displacement.mean(dim=1).tolist()
+        ],
+        "per_input_bit_sign_change_rate": [
+            float(value) for value in sign_change.mean(dim=1).tolist()
+        ],
+        "normalized_l1_matrix": [
+            [float(value) for value in row] for row in displacement.tolist()
+        ],
+        "sign_change_matrix": [
+            [float(value) for value in row] for row in sign_change.tolist()
+        ],
     }
 
 
@@ -150,6 +178,7 @@ def determinism_diagnostic(
 
 
 def _read_json(path: Path) -> dict[str, Any]:
+    """Read a JSON object and report invalid or unreadable artifacts."""
     value = json.loads(path.read_text())
     if not isinstance(value, dict):
         raise ValueError(f"Expected a JSON object at {path}")
@@ -157,17 +186,27 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 
 def _alternative_key(seed: int, size: int) -> torch.Tensor:
+    """Sample independent keys from the diagnostic alternative-key stream."""
     _, key = sample(generator(seed, "security_key_alternative"), size)
     return key
 
 
 def _load_defender_checkpoint(path: Path, expected_step: int) -> tuple[Keyed, Keyed]:
+    """Validate the selected checkpoint step and load frozen defenders."""
     state = torch.load(path, weights_only=True)
     if not isinstance(state, dict) or "alice" not in state or "bob" not in state:
-        raise ValueError("Defender checkpoint must contain alice and bob state dictionaries")
+        raise ValueError(
+            "Defender checkpoint must contain alice and bob state dictionaries"
+        )
     step = state.get("step")
-    if isinstance(step, bool) or not isinstance(step, int) or not 0 <= step <= expected_step:
-        raise ValueError("defender checkpoint step differs from the permitted completed-budget range")
+    if (
+        isinstance(step, bool)
+        or not isinstance(step, int)
+        or not 0 <= step <= expected_step
+    ):
+        raise ValueError(
+            "defender checkpoint step differs from the permitted completed-budget range"
+        )
     alice, bob = Keyed(), Keyed()
     alice.load_state_dict(state["alice"])
     bob.load_state_dict(state["bob"])
@@ -183,6 +222,7 @@ def _load_attackers(
     defender_hash: str,
     limitations: list[str],
 ) -> list[tuple[str, Eve]]:
+    """Load only attackers whose identity, budget, and defender provenance agree."""
     loaded: list[tuple[str, Eve]] = []
     for path in sorted(defender.glob("attack_*")):
         if not path.is_dir():
@@ -197,34 +237,60 @@ def _load_attackers(
             metadata = _read_json(path / "metadata.json")
             status = _read_json(path / "status.json")
             parent = _read_json(path / "parent.json")
-            if metadata.get("stage") != "attack" or metadata.get("seed") != attacker_seed:
-                raise ValueError("metadata identity differs from the attacker directory")
+            if (
+                metadata.get("stage") != "attack"
+                or metadata.get("seed") != attacker_seed
+            ):
+                raise ValueError(
+                    "metadata identity differs from the attacker directory"
+                )
             if metadata.get("config") != defender_config:
-                raise ValueError("attacker configuration differs from the defender configuration")
+                raise ValueError(
+                    "attacker configuration differs from the defender configuration"
+                )
             configured_seeds = defender_config.get("attacker_seeds")
-            if not isinstance(configured_seeds, list) or attacker_seed not in configured_seeds:
+            if (
+                not isinstance(configured_seeds, list)
+                or attacker_seed not in configured_seeds
+            ):
                 raise ValueError("attacker seed is not configured for this defender")
             if status.get("status") != "complete":
                 limitations.append(f"Skipped {path.name}: status is not complete")
                 continue
             expected_updates = defender_config.get("attacker_updates")
-            if isinstance(expected_updates, bool) or not isinstance(expected_updates, int) or expected_updates <= 0:
-                raise ValueError("configured attacker update budget is not a positive integer")
+            if (
+                isinstance(expected_updates, bool)
+                or not isinstance(expected_updates, int)
+                or expected_updates <= 0
+            ):
+                raise ValueError(
+                    "configured attacker update budget is not a positive integer"
+                )
             completed_updates = status.get("updates")
             if (
                 isinstance(completed_updates, bool)
                 or not isinstance(completed_updates, int)
                 or completed_updates != expected_updates
             ):
-                raise ValueError("attacker update budget differs from the configured budget")
+                raise ValueError(
+                    "attacker update budget differs from the configured budget"
+                )
             if parent.get("checkpoint_sha256") != defender_hash:
-                limitations.append(f"Skipped {path.name}: trained against a different defender checkpoint")
+                limitations.append(
+                    f"Skipped {path.name}: trained against a different defender checkpoint"
+                )
                 continue
             expected_channels = defender_config.get(f"{architecture}_channels")
             if parent.get("channels") != expected_channels:
-                raise ValueError("attacker channels differ from the configured architecture")
-            if parent.get("data_stream_seed") != stream_seed(defender_seed, "attacker_train"):
-                raise ValueError("attacker training stream differs from the expected defender stream")
+                raise ValueError(
+                    "attacker channels differ from the configured architecture"
+                )
+            if parent.get("data_stream_seed") != stream_seed(
+                defender_seed, "attacker_train"
+            ):
+                raise ValueError(
+                    "attacker training stream differs from the expected defender stream"
+                )
             if not checkpoint.is_file():
                 limitations.append(f"Skipped {path.name}: missing {checkpoint.name}")
                 continue
@@ -232,7 +298,10 @@ def _load_attackers(
             if (
                 not isinstance(channels, list)
                 or len(channels) != 4
-                or any(isinstance(value, bool) or not isinstance(value, int) or value <= 0 for value in channels)
+                or any(
+                    isinstance(value, bool) or not isinstance(value, int) or value <= 0
+                    for value in channels
+                )
                 or channels[-1] != 1
             ):
                 raise ValueError("parent.json has invalid channels")
@@ -240,8 +309,14 @@ def _load_attackers(
             if not isinstance(state, dict) or "eve" not in state:
                 raise ValueError("checkpoint has no Eve state dictionary")
             step = state.get("step")
-            if isinstance(step, bool) or not isinstance(step, int) or not 0 <= step <= expected_updates:
-                raise ValueError("attacker checkpoint step differs from the permitted completed-budget range")
+            if (
+                isinstance(step, bool)
+                or not isinstance(step, int)
+                or not 0 <= step <= expected_updates
+            ):
+                raise ValueError(
+                    "attacker checkpoint step differs from the permitted completed-budget range"
+                )
             eve = Eve(tuple(int(value) for value in channels))
             eve.load_state_dict(state["eve"])
             freeze(eve)
@@ -261,6 +336,7 @@ def _load_attackers(
 
 
 def _plot_reconstruction(report: dict[str, Any], output: Path) -> None:
+    """Plot aggregate reconstruction metrics and per-bit recovery errors."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -270,7 +346,9 @@ def _plot_reconstruction(report: dict[str, Any], output: Path) -> None:
     labels = list(reconstruction)
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), constrained_layout=True)
     for axis, metric in zip(axes, ("bit_error_rate", "normalized_l1")):
-        axis.bar(labels, [reconstruction[label][metric] for label in labels], color="#2878B5")
+        axis.bar(
+            labels, [reconstruction[label][metric] for label in labels], color="#2878B5"
+        )
         axis.set(title=metric.replace("_", " ").title(), ylabel="Diagnostic value")
         axis.tick_params(axis="x", rotation=35)
     fig.suptitle("Diagnostic-stream plaintext reconstruction")
@@ -279,7 +357,13 @@ def _plot_reconstruction(report: dict[str, Any], output: Path) -> None:
 
     fig, axis = plt.subplots(figsize=(9, 4), constrained_layout=True)
     for label in labels:
-        axis.plot(range(16), reconstruction[label]["per_bit_error_rate"], marker="o", markersize=2.5, label=label)
+        axis.plot(
+            range(16),
+            reconstruction[label]["per_bit_error_rate"],
+            marker="o",
+            markersize=2.5,
+            label=label,
+        )
     axis.set(
         title="Per-bit diagnostic reconstruction error",
         xlabel="Plaintext bit index",
@@ -293,6 +377,7 @@ def _plot_reconstruction(report: dict[str, Any], output: Path) -> None:
 
 
 def _plot_sensitivity(report: dict[str, Any], output: Path) -> None:
+    """Plot ciphertext changes after plaintext and key perturbations."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -304,7 +389,13 @@ def _plot_sensitivity(report: dict[str, Any], output: Path) -> None:
         (axes[0], "plaintext_sensitivity", "Plaintext-bit flips"),
         (axes[1], "key_sensitivity", "Key-bit flips"),
     ):
-        image = axis.imshow(report[key]["normalized_l1_matrix"], vmin=0, vmax=1, cmap="viridis", aspect="auto")
+        image = axis.imshow(
+            report[key]["normalized_l1_matrix"],
+            vmin=0,
+            vmax=1,
+            cmap="viridis",
+            aspect="auto",
+        )
         images.append(image)
         axis.set(title=title, xlabel="Ciphertext dimension", ylabel="Input bit")
     fig.colorbar(images[-1], ax=axes, label="Mean |ciphertext change| / 2", shrink=0.85)
@@ -313,13 +404,18 @@ def _plot_sensitivity(report: dict[str, Any], output: Path) -> None:
     plt.close(fig)
 
 
-def _finish_output(temporary: Path, output: Path, report: dict[str, Any]) -> dict[str, Any]:
+def _finish_output(
+    temporary: Path, output: Path, report: dict[str, Any]
+) -> dict[str, Any]:
+    """Publish a diagnostic report from its temporary output directory."""
     (temporary / "security_report.json").write_text(json.dumps(report, indent=2) + "\n")
     os.rename(temporary, output)
     return report
 
 
-def evaluate_security(defender: Path, output: Path, samples: int = 1024) -> dict[str, Any]:
+def evaluate_security(
+    defender: Path, output: Path, samples: int = 1024
+) -> dict[str, Any]:
     """Evaluate checkpoints on new diagnostic streams and write a new report directory.
 
     The function never reads or writes ``test_results.json`` and refuses to overwrite
@@ -345,8 +441,14 @@ def evaluate_security(defender: Path, output: Path, samples: int = 1024) -> dict
             if isinstance(seed, bool) or not isinstance(seed, int):
                 raise ValueError("metadata seed must be an integer")
             match = DEFENDER_PATTERN.fullmatch(defender.name)
-            if metadata.get("stage") != "defender" or match is None or int(match.group(1)) != seed:
-                raise ValueError("defender metadata identity differs from its directory")
+            if (
+                metadata.get("stage") != "defender"
+                or match is None
+                or int(match.group(1)) != seed
+            ):
+                raise ValueError(
+                    "defender metadata identity differs from its directory"
+                )
             config = metadata.get("config")
             if not isinstance(config, dict):
                 raise ValueError("defender metadata config must be an object")
@@ -373,7 +475,9 @@ def evaluate_security(defender: Path, output: Path, samples: int = 1024) -> dict
             try:
                 config = validate_config(config)
             except ConfigError as error:
-                raise ValueError(f"defender configuration is invalid: {error}") from error
+                raise ValueError(
+                    f"defender configuration is invalid: {error}"
+                ) from error
             status = _read_json(defender / "status.json")
             expected_updates = config.get("defender_updates")
             completed_updates = status.get("updates")
@@ -383,8 +487,14 @@ def evaluate_security(defender: Path, output: Path, samples: int = 1024) -> dict
                 or not isinstance(completed_updates, int)
                 or completed_updates != expected_updates
             ):
-                raise ValueError("defender status or update budget differs from its configuration")
-            if isinstance(expected_updates, bool) or not isinstance(expected_updates, int) or expected_updates <= 0:
+                raise ValueError(
+                    "defender status or update budget differs from its configuration"
+                )
+            if (
+                isinstance(expected_updates, bool)
+                or not isinstance(expected_updates, int)
+                or expected_updates <= 0
+            ):
                 raise ValueError("defender update budget must be a positive integer")
             alice, bob = _load_defender_checkpoint(checkpoint, expected_updates)
         except (
@@ -402,7 +512,9 @@ def evaluate_security(defender: Path, output: Path, samples: int = 1024) -> dict
                 "status": "unavailable",
                 "defender_seed": seed,
                 "samples": samples,
-                "limitations": [f"Cannot load trained defender checkpoint {checkpoint}: {error}"],
+                "limitations": [
+                    f"Cannot load trained defender checkpoint {checkpoint}: {error}"
+                ],
                 "interpretation": interpretation,
             }
             return _finish_output(temporary, output, report)
@@ -410,25 +522,34 @@ def evaluate_security(defender: Path, output: Path, samples: int = 1024) -> dict
         defender_hash = hashlib.sha256(checkpoint.read_bytes()).hexdigest()
         attackers = _load_attackers(defender, seed, config, defender_hash, limitations)
         if not attackers:
-            limitations.append("No complete attacker checkpoints were available for keyless plaintext recovery")
+            limitations.append(
+                "No complete attacker checkpoints were available for keyless plaintext recovery"
+            )
         plaintext, key = diagnostic_sample(seed, samples)
         alternative_key = _alternative_key(seed, samples)
         with torch.no_grad():
             ciphertext = alice(plaintext, key)
             alternative_ciphertext = alice(plaintext, alternative_key)
             reconstruction = {
-                "bob_with_key": reconstruction_diagnostics(bob(ciphertext, key), plaintext),
+                "bob_with_key": reconstruction_diagnostics(
+                    bob(ciphertext, key), plaintext
+                ),
                 **{
                     name: reconstruction_diagnostics(eve(ciphertext), plaintext)
                     for name, eve in attackers
                 },
-                "random_guess": reconstruction_diagnostics(random_guess(seed, samples), plaintext),
+                "random_guess": reconstruction_diagnostics(
+                    random_guess(seed, samples), plaintext
+                ),
             }
         key_difference = (alternative_ciphertext - ciphertext).abs() / 2
         key_diversity = {
             "mean_normalized_l1": float(key_difference.mean().item()),
             "mean_sign_change_rate": float(
-                ((alternative_ciphertext >= 0) != (ciphertext >= 0)).float().mean().item()
+                ((alternative_ciphertext >= 0) != (ciphertext >= 0))
+                .float()
+                .mean()
+                .item()
             ),
         }
         report = {
@@ -436,11 +557,17 @@ def evaluate_security(defender: Path, output: Path, samples: int = 1024) -> dict
             "defender_seed": seed,
             "samples": samples,
             "diagnostic_stream_seed": stream_seed(seed, "security_diagnostic"),
-            "alternative_key_stream_seed": stream_seed(seed, "security_key_alternative"),
+            "alternative_key_stream_seed": stream_seed(
+                seed, "security_key_alternative"
+            ),
             "random_guess_stream_seed": stream_seed(seed, "security_random_guess"),
             "reconstruction": reconstruction,
-            "plaintext_sensitivity": ciphertext_sensitivity(alice, plaintext, key, flip="plaintext"),
-            "key_sensitivity": ciphertext_sensitivity(alice, plaintext, key, flip="key"),
+            "plaintext_sensitivity": ciphertext_sensitivity(
+                alice, plaintext, key, flip="plaintext"
+            ),
+            "key_sensitivity": ciphertext_sensitivity(
+                alice, plaintext, key, flip="key"
+            ),
             "key_diversity": key_diversity,
             "determinism": determinism_diagnostic(alice, plaintext, key),
             "limitations": limitations,
@@ -455,10 +582,23 @@ def evaluate_security(defender: Path, output: Path, samples: int = 1024) -> dict
 
 
 def main() -> None:
+    """Parse command-line arguments and generate a new report directory."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--defender", required=True, type=Path, help="Saved defender_<seed> directory")
-    parser.add_argument("--output", required=True, type=Path, help="New directory for diagnostic outputs")
-    parser.add_argument("--samples", type=int, default=1024, help="Number of newly generated diagnostic examples")
+    parser.add_argument(
+        "--defender", required=True, type=Path, help="Saved defender_<seed> directory"
+    )
+    parser.add_argument(
+        "--output",
+        required=True,
+        type=Path,
+        help="New directory for diagnostic outputs",
+    )
+    parser.add_argument(
+        "--samples",
+        type=int,
+        default=1024,
+        help="Number of newly generated diagnostic examples",
+    )
     args = parser.parse_args()
     report = evaluate_security(args.defender, args.output, args.samples)
     print(f"Security diagnostics {report['status']}: {args.output}")
