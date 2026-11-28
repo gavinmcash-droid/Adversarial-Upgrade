@@ -13,12 +13,10 @@ from .config import validate_config
 from .core import (
     Keyed,
     Eve,
-    BASE,
     sample,
     generator,
     stream_seed,
     metrics,
-    errors,
     freeze,
     ab_step,
     eve_step,
