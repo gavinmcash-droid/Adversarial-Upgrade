@@ -1,74 +1,78 @@
-# AI assistance audit
+# Team AI verification log
 
-Date: 2026-10-26. This project was generated and executed with Codex assistance. We specified the research question, architectures, controls, verification requirements and stopping point. No subagents were used. Human scientific review remains necessary.
+CS 4379H Cryptography, Fall 2026
 
-## Adopted AI outputs
+- **Team** Adversarial Upgrade / Group 9
+- **Paper** Martín Abadi and David G. Andersen (2016), *Learning to Protect Communications with Adversarial Neural Cryptography*, arXiv 1610.06918.
+- **AI assistant** OpenAI Codex, GPT-6 based
+- **Project** Attacker capacity in adversarial neural cryptography
+- **Repository** [Adversarial-Upgrade](https://github.com/gavinmcash-droid/Adversarial-Upgrade)
 
-AI wrote the model/training/evaluation/plot/demo code, configurations, tests, and ran tests, a smoke workflow and one bounded pilot.
+Converted from the team's finalized audit PDF. Supporting details from the earlier audit are retained in [AI_AUDIT_SUPPLEMENTARY.md](AI_AUDIT_SUPPLEMENTARY.md). References to removed development reports now point to retained tests and Git history. Event dates and team attributions follow the finalized PDF.
 
-Source identity: arXiv 1610.06918v1 PDF SHA256 `6dd591c37b93a5a9f64ba3ac5d1ec1efa55b8ec2e6cbfb48c36605385778d860`; reference commit `30efea2b4d170c862703ff16f0fd5ad4ab76ddc7`. Local downloaded copies are under `sources/`, ignored by Git. The reference's incorrect Eve update is at `neural_encryption.py:80`; dense input shape/global-mixing issue is in `net.py`. The obsolete reference TensorFlow dependencies were not installed.
+## How to use this log
 
-## Issues found and actions taken
+AI use in this project is required. Every AI output the team relies on belongs in the log, including adopted claims, citations, code and ideas, whether or not it survived verification. Throwaway drafts and unused outputs do not need entries.
 
-1. Sandboxed network lookup failed; source download and local environment package installation succeeded using approved network access. Neither requested source remained inaccessible.
-2. System Python lacked pip/ensurepip. A standard venv attempt failed. Bootstrapped pip inside the local `.venv` only; no global Python packages or drivers were modified. Pip reported a non-writable global cache and disabled caching; this did not fail installation/training.
-3. First verification had one failure and seven passes: AI's manually expected parameter counts were wrong. Actual tensor counts and independent layer arithmetic established 1111/599/717. Corrected tests and prose, not model widths. Original failure output is retained in `reports/tests-first.txt`; current passing verification is recorded in `reports/submission-verification.txt`.
-4. Paper's raw-L1 definition vs N/2 chance target is ambiguous for −1/+1 representation. Chose half-L1 message error and per-example quadratic penalty, explicitly documented in the plan. SAME padding is a documented inference.
-5. Full-study seed values are reserved separately (1101–1103, 1201–1203) to avoid reusing pilot final-test streams. No training hyperparameters were tuned from pilot test results; the pilot has one fixed configuration and no retries.
+Keep one team log at the repository root and update it as work progresses. Commit history preserves the earlier audit and subsequent updates. The course assesses completeness and honesty, including disclosed AI errors.
 
-## Verification evidence
+## Categories
 
-Eight automated tests passed before training the pilot. They cover global FC connectivity, shapes, widths/parameter counts, data representation, independent RNG streams, Eve's ciphertext-only API, optimizer isolation, finite gradients and changed intended weights, frozen defenders during both fresh attacks, prediction-preserving state-dict roundtrips (absolute tolerance 1e-7), hand-calculated metrics/objective, and a seeded random-guess sanity control.
+| Code | Category |
+|---|---|
+| FC | Fabricated citation (paper, author, or venue that does not exist or does not say what was claimed) |
+| NA | Nonexistent API or function (library, method, flag, or parameter that does not exist) |
+| MR | Misstated result (real source, but the number, finding, or claim is wrong) |
+| CW | Code runs but is wrong (executes without error, output is incorrect) |
+| OC | Overclaim (true in a narrow case, stated as general) |
+| OK | Verified correct (the output survived verification) |
 
-The complete smoke workflow exercised defender training, two fresh attacks, validation checkpoint selection, final evaluation, plotting and loading for a terminal demonstration. Smoke predictions were near chance; this was execution evidence only. The bundled pilot retains its original histories, configuration metadata, selected checkpoints, status and timings. Historical smoke artifacts and duplicate console transcripts were removed during consolidation. Full developer runs retain additional source snapshots and training state in ignored `runs/`. See `reports/PILOT.md` for the measured pilot outcome and explicit limitations.
+## Verification log
 
-At the original pilot execution, no local project Git commit was available (the mounted .git was an empty read-only directory); each run uses code hashes and a source snapshot for revision provenance. Reference repository commit is available and recorded. Generated run data are ignored but retained on disk; someone sharing this project must separately archive them.
+Roles are Reviewer, Archaeologist, Student Researcher, Reproducibility Checker and Quanta Correspondent.
 
-## Remaining human checks (DONE)
+| # | Date | Role | AI claim or output | Category | Verified | Verification evidence | Team member |
+|---|---|---|---|---|---|---|---|
+| 1 | 2026-10-26 | Archaeologist | Identified Abadi and Andersen (2016) as the central Alice/Bob/Eve paper. | OK | yes | arXiv 1610.06918v1 and EXPERIMENT_PLAN.md record the inspected source. | Gavin Cash |
+| 2 | 2026-10-26 | Reviewer | Reference implementation updates Alice/Bob inside the Eve-labelled loop and uses a different dense input shape. | OK | yes | Inspected neural_encryption.py:80 and net.py at reference commit 30efea2; findings recorded in the plan. | Gavin Cash |
+| 3 | 2026-10-26 | Student Researcher | Implemented dense mixing, four convolutions, keyed Alice/Bob and ciphertext-only Eves. | OK | yes | tests/test_core.py checks shapes, global connectivity and model interfaces. | Gavin Cash |
+| 4 | 2026-10-26 | Student Researcher | Hand-counted expected model parameter totals were incorrect. | MR | no | Initial suite had 1 failure and 7 passes. Tensor sums and independent arithmetic corrected totals to 1111, 599 and 717; reports/tests-first.txt. | Gavin Cash |
+| 5 | 2026-10-26 | Student Researcher | Adopted half-L1 bit-equivalent error, per-example quadratic Eve penalty and SAME padding. | OK | partially | Code and hand-calculated tests agree with the declared interpretation. The paper leaves scaling/padding interpretation unresolved | Gavin Cash |
+| 6 | 2026-10-26 | Reproducibility Checker | Created independent seeded streams for training, validation, final test and random guesses. | OK | yes | Core tests check stream independence and sampling. Named stream seeds are recorded in run metadata. | Gavin Cash |
+| 7 | 2026-10-26 | Reviewer | Alice/Bob updates hold Eve fixed while retaining ciphertext gradients. Fresh attackers cannot update defenders. | OK | yes | Tests verify optimizer isolation, finite gradients, frozen parameters and checkpoint roundtrips within absolute tolerance 1e-7. | Gavin Cash |
+| 8 | 2026-10-26 | Reproducibility Checker | Bootstrapped pip in .venv after standard venv setup failed because ensurepip was absent. | OK | yes | Local environment installed and executed the original smoke and pilot. AI_AUDIT_SUPPLEMENTARY.md records setup details. | Gavin Cash |
+| 9 | 2026-10-26 | Student Researcher | Pilot Bob BER 0.0824%, baseline Eve 20.9198%, wider Eve 18.9041%. | OK | yes | Saved reports/pilot/defender_101/test_results.json and reports/PILOT.md contain the aggregate results on 4096 messages. | Gavin Cash |
+| 10 | 2026-10-26 | Reviewer | Wider Eve improved BER by 2.0157 percentage points in one pair, with substantial leakage to both attackers. | OK | yes | Subtract the two saved BER values. One defender and initialization support a descriptive result only; no security proof or general capacity effect. | Gavin Cash |
+| 11 | 2026-10-28 | Reproducibility Checker | Added study.py setup/run/view orchestration and rejection of incomplete budgets before final evaluation. | OK | yes | tests/test_workflow.py checks failure preservation, incomplete-budget rejection and view-only behavior. Historical wrapper verification passed 11 tests; current verification is in reports/submission-verification.txt. | Gavin Cash |
+| 12 | 2026-11-04 to 2026-11-06 | Student Researcher | Added experiment discovery, provenance checks, matched attacker pairing and defender-level aggregation. | OK | yes | tests/test_analysis.py plus a real archived-pilot analysis produced one valid pair. Implementation history is recorded in commits 9c4fc21 through 1c6cc98. | Cade Alford |
+| 13 | 2026-11-04 to 2026-11-06 | Student Researcher | Added reconstruction, per-bit recovery, ciphertext sensitivity, key-diversity and determinism diagnostics. | OK | yes | tests/test_security.py verifies synthetic controls and artifact handling. Checkpoint-backed pilot diagnostics completed during submission verification. | Cade Alford |
+| 14 | 2026-11-04 to 2026-11-06 | Reviewer | Configuration preflight rejects invalid budgets, sizes, seeds and channel specifications before run creation. | OK | yes | tests/test_config.py and shared validate_config entry points cover supported invalid inputs. | Cade Alford |
+| 15 | 2026-11-27 | Reproducibility Checker | The short full-batch benchmark projects approximately 52 hours for the configured full study. | OK | partially | analysis/pilot/full_batch_benchmark.json estimates 51.58 h from 100-step probes. A separate chat probe estimated about 52 h. Sustained runtime and convergence remain unverified. | Cade Alford |
+| 16 | 2026-11-27 | Archaeologist | Goodfellow et al. (2014) precedes and is cited by Abadi and Andersen (2016). | OK | yes | Official NeurIPS proceedings identify Generative Adversarial Nets. The 2016 arXiv full text cites Goodfellow et al. (2014a). See README research lineage. | Gavin Cash |
+| 17 | 2026-11-27 | Archaeologist | Meraouche et al. (2023) cites the 2016 paper and extends adversarial encryption to asymmetric information. | OK | yes | Publisher-indexed introduction and references identify the citation. DOI 10.1016/j.engappai.2023.106220. Direct fetching returned HTTP 403; no unrestricted PDF access is claimed. | Gavin Cash |
+| 18 | 2026-11-27 | Reviewer | README still stated that the project had no usable local Git commit after Git history existed. | MR | no | Compared that statement with git log. Corrected the README to distinguish original pilot provenance from current tracked revisions in commit d16655e. | Gavin Cash |
+| 19 | 2026-11-27 | Reproducibility Checker | Bundled three selected pilot checkpoints to support instructor replay of the published models. | OK | yes | All three SHA-256 hashes matched original test_results.json. Saved-model demo and security diagnostics completed from a clean source export. | Gavin Cash |
+| 20 | 2026-11-27 | Reproducibility Checker | Formatted code and added explanatory docstrings while preserving executable structure. | OK | yes | Black 24.10.0 completed. Executable ASTs matched origin/main after stripping docstrings. Black 26.10.1 had stalled and was replaced. | Gavin Cash |
+| 21 | 2026-11-27 | Reproducibility Checker | Submission verification passed 92 tests, fresh smoke training/evaluation, view, pilot analysis and diagnostics. | OK | yes | Historical reports/submission-verification.txt at commit d16655e records 92 passed in 46.93 s and the completed commands. The clean export reused the existing .venv. Current verification is in reports/submission-verification.txt. | Gavin Cash |
+| 22 | 2026-11-27 | Reproducibility Checker | Pinned dependency versions resolve for installation. | OK | partially | pip install --dry-run --ignore-installed with the CPU index resolved every lock entry. A completely new environment installation was not performed. | Gavin Cash |
+| 23 | 2026-11-27 | Quanta Correspondent | Prepared live-demo notes explaining results, code, class connections, limitations and lessons. | OK | partially | Compared DEMO_NOTES.md with code and pilot artifacts. Members must confirm personal learning, course-specific connections and speaking assignments. | Gavin Cash |
+| 24 | 2026-11-27 | Reproducibility Checker | Repository is public and submission updates are published on main. | OK | yes | GitHub visibility check returned PUBLIC. Commit d16655e pushed successfully; local main matched origin/main in the recorded verification. | Gavin Cash |
 
-- Read sections 2.4–2.5 and independently approve the loss-scale interpretation, padding and initialization departures before treating this as a reproduction study.
-- Review optimizer boundaries, RNG/data separation, validation selection and final-test discipline in code; automated tests are evidence, not a formal proof.
-- Decide whether the pilot defender quality/confidentiality is suitable and choose realistic full budgets using resources available. Do not tune against the exposed final test; use the reserved full streams or new seeds.
-- Run the planned replication set only after that decision, report all failures, and analyze paired differences at defender level. One pilot seed cannot answer the general capacity question.
-- Check course/institution rules for disclosing AI assistance and cite the paper/reference appropriately. No novelty or cryptographic security claim is justified.
+## Summary
 
-## Streamlined interface (2026-10-28)
+- Total AI outputs logged 24
+- Verified correct 18
+- Failed verification 2
+- Partially verified 4
 
-Added `study.py` setup/run/view commands to orchestrate existing scientific stages. Updated run instructions with the relocated project path. Added tests for incomplete-budget rejection, stopping before final evaluation, preservation of failed runs, and view-only behavior. Existing experiment code and saved results are unchanged. The historical wrapper verification passed 11 tests. Current verification is recorded in `reports/submission-verification.txt`; a fresh smoke workflow exercises the wrapper. No full study is launched by this change.
+### Failure 1
 
-## Submission audit update, 2026-11-27
+Incorrect hand-counted parameter expectations caused the first test failure. Actual tensor counts and independent arithmetic corrected the expectations without changing model widths. The lesson was to verify derived quantities against an independent calculation before using them as test truth.
 
-This section extends the historical audit above. Git history now exists. The current AI-assisted workflow used Codex for repository inspection, code review, configuration validation, artifact discovery and pairing, analysis plots, security diagnostics, tests, documentation, and submission preparation. The analysis contribution is recorded in commits 9c4fc21 through 1c6cc98 and summarized in the role table below. The authorship of those commits alone does not establish a person's unaided contribution or which AI tool they used.
+### Failure 2
 
-### Coverage by role
+The README retained an obsolete statement that no local Git commit existed. Git history disproved it, and the text was corrected to identify the original pilot period. The lesson was to recheck environment and provenance claims whenever packaging or repository state changes.
 
-| Role | AI assistance and adopted output | Verification and human responsibility |
-|---|---|---|
-| Research and references | Codex inspected the central paper and reference code, documented interpretations, and located earlier/later scholarly papers | Official proceedings and paper text verify citation direction. Members must read the relevant passages themselves |
-| Models and training | Codex generated model, loss, sampling, optimization and workflow code | Tests cover tensor shapes, counts, gradient isolation, streams, freezing and checkpoint roundtrips. Members must explain these boundaries |
-| Analysis and security | AI-assisted repository work added pairing, provenance checks, aggregation and diagnostic attacks | Automated tests and a real pilot checkpoint demonstration verify execution. Claims remain limited to empirical measurements |
-| Testing and results | Codex ran smoke/pilot checks and a bounded full-batch timing probe | Published pilot metrics come from saved artifacts. A probe extrapolates runtime, without demonstrating completion of the full study |
-| Packaging and documentation | Codex formatted Python code, added explanatory docstrings, clone/demo instructions and live-demo notes, and bundled three selected pilot checkpoints | Clean-export verification records command outcomes. Original checkpoint bytes are preserved and checked against saved hashes |
-| Group coordination and speaking | Codex suggested topics and timing for a maximum 15-minute live demo | Every member must confirm their own contributions, attend, and explain their work. The assistant cannot verify attendance or personal learning |
+### Most useful verification habit
 
-### Reference verification and AI errors
-
-The research lineage is Goodfellow et al. (2014) → Abadi and Andersen (2016) → Meraouche et al. (2023). The last paper cites the central published paper, without a claim that it cites this student project.
-
-- Verified Goodfellow et al., *Generative Adversarial Nets*, using the official NeurIPS proceedings. [Proceedings](https://proceedings.neurips.cc/paper/2014/hash/f033ed80deb0234979a61f95710dbe25-Abstract.html)
-- Verified Abadi and Andersen, *Learning to Protect Communications with Adversarial Neural Cryptography*, arXiv 1610.06918. Its introduction and references identify Goodfellow et al. (2014a) and explain the adversarial-training relationship. [Full text](https://arxiv.org/html/1610.06918v1)
-- Verified Meraouche, Dutta, Tan and Sakurai, *Learning asymmetric encryption using adversarial neural networks*, Engineering Applications of Artificial Intelligence 123 (2023), 106220, DOI 10.1016/j.engappai.2023.106220. The publisher's indexed introduction explicitly names Abadi and Andersen (2016), and its indexed references include the central title. Direct page fetching returned HTTP 403, so verification used the publisher's search-indexed article text rather than claiming unrestricted PDF access. [Publisher](https://www.sciencedirect.com/science/article/pii/S0952197623004049)
-
-No fabricated or misattributed scholarly reference was identified during this check. A search result incorrectly dated a secondary listing of the 2016 paper as 2018. The README uses the verified 2016 arXiv date. No unverified references were adopted. Human members must independently verify the linked papers and citation passages as required by the assignment.
-
-An earlier assistant runtime discussion mentioned roughly four hours at pilot batch size. A short actual batch-4096 probe later measured 22.07 seconds for 200 defender cycles, 10.61 seconds for 400 baseline steps and 14.05 seconds for 400 wider steps, projecting about 52 hours across the configured full study. This is a short-run extrapolation and is not proof of sustained throughput. Historical reports retain their original estimates with their original batch-size qualifications.
-
-### Submission verification
-
-Current command results are recorded in reports/submission-verification.txt. The initial 8-test count above is historical. The submitted suite has 92 tests. The saved-model demo loads the original pilot checkpoints. A fresh small workflow checks training through final evaluation. Analysis and diagnostics operate on the bundled pilot. Full experiment completion, class attendance, and individual AI declarations remain human responsibilities.
-
-Formatting note. Black 26.10.1 stalled on a test file during submission preparation. Its temporary processes were stopped. Black 24.10.0 completed formatting successfully. An executable AST comparison confirms that formatting and explanatory docstrings preserve the original executable structure.
-
-## Repository consolidation on 2026-11-28
-
-Codex consolidated run instructions into README.md, experimental decisions into EXPERIMENT_PLAN.md, measured outcomes into reports/PILOT.md and presentation topics into DEMO_NOTES.md. Internal development plans, overlapping reports, stale unavailable-checkpoint output and duplicate generated tables/transcripts were removed. Original pilot data, selected models, three presentation figures, benchmark measurements, tests and reports/tests-first.txt remain. Unused imports were removed from study.py and anc/run.py. Verification results are recorded in reports/submission-verification.txt.
+Check each adopted output against an independent artifact before relying on it. Small tests caught incorrect parameter counts, saved metrics constrained result claims, and a clean source export exposed the need to bundle the selected pilot models.
