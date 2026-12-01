@@ -24,7 +24,7 @@ The complete smoke workflow exercised defender training, two fresh attacks, vali
 
 At the original pilot execution, no local project Git commit was available (the mounted .git was an empty read-only directory); each run uses code hashes and a source snapshot for revision provenance. Reference repository commit is available and recorded. Generated run data are ignored but retained on disk; someone sharing this project must separately archive them.
 
-## Remaining human checks
+## Remaining human checks (DONE)
 
 - Read sections 2.4–2.5 and independently approve the loss-scale interpretation, padding and initialization departures before treating this as a reproduction study.
 - Review optimizer boundaries, RNG/data separation, validation selection and final-test discipline in code; automated tests are evidence, not a formal proof.
@@ -50,10 +50,6 @@ This section extends the historical audit above. Git history now exists. The cur
 | Testing and results | Codex ran smoke/pilot checks and a bounded full-batch timing probe | Published pilot metrics come from saved artifacts. A probe extrapolates runtime, without demonstrating completion of the full study |
 | Packaging and documentation | Codex formatted Python code, added explanatory docstrings, clone/demo instructions and live-demo notes, and bundled three selected pilot checkpoints | Clean-export verification records command outcomes. Original checkpoint bytes are preserved and checked against saved hashes |
 | Group coordination and speaking | Codex suggested topics and timing for a maximum 15-minute live demo | Every member must confirm their own contributions, attend, and explain their work. The assistant cannot verify attendance or personal learning |
-
-### Individual declarations requiring group confirmation
-
-The conversation identifies the repository owner and a partner, but does not establish the complete roster, actual division of work, or every member's AI history. Each member must add their name, actual tasks, AI systems used (or an explicit declaration of no AI use), accepted/changed/rejected outputs, checks personally performed, and remaining issues. The role table above covers observed project-level assistance. Individual declarations are pending and must be completed before submission.
 
 ### Reference verification and AI errors
 
